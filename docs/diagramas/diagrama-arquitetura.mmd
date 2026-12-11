@@ -1,0 +1,37 @@
+flowchart TB
+    Cliente(["Cliente HTTP<br/>Postman / Insomnia / Swagger UI"])
+
+    subgraph interfaces["interfaces: adaptadores HTTP (Express)"]
+        direction LR
+        App["app.js<br/>+ /api-docs (swagger.json)"] --> Routes["routes"] --> Validate["middlewares/validate<br/>+ validators (Zod)"] --> Controllers["controllers"]
+        Controllers -. erros .-> ErrorHandler["middlewares/errorHandler"]
+    end
+
+    subgraph application["application: casos de uso"]
+        Services["services<br/>LivroService · UsuarioService · EmprestimoService"]
+    end
+
+    subgraph domain["domain: núcleo (sem dependência de framework)"]
+        direction LR
+        Entities["entities<br/>Livro · Usuario · Emprestimo"]
+        Patterns["factories (Factory Method)<br/>strategies (Strategy)"]
+        Contracts["repositories (contratos)<br/>ILivro · IUsuario · IEmprestimo"]
+        Errors["errors · constants"]
+    end
+
+    subgraph infrastructure["infrastructure: detalhes externos"]
+        direction LR
+        Repos["Prisma*Repository"] --> Singleton["PrismaSingleton<br/>(database/prismaClient)"] --> DB[("SQLite")]
+    end
+
+    Root["Composition Root<br/>server.js + container.js"]
+
+    Cliente --> App
+    Controllers --> Services
+    Services --> Entities
+    Services --> Patterns
+    Services --> Contracts
+    Repos -. implementa .-> Contracts
+    Root -. instancia e injeta .-> interfaces
+    Root -. instancia e injeta .-> application
+    Root -. instancia e injeta .-> infrastructure

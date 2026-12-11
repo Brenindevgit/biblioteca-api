@@ -1,0 +1,22 @@
+# Dependências
+node_modules/
+
+# Variáveis de ambiente (use o .env.example como modelo)
+.env
+.env.*
+!.env.example
+
+# Banco SQLite local
+*.db
+*.db-journal
+
+# Relatórios de cobertura de testes
+coverage/
+
+# Logs e arquivos do sistema
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

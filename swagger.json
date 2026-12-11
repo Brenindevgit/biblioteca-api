@@ -1,0 +1,1094 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API da Biblioteca Escolar",
+    "version": "1.0.0",
+    "description": "Gerenciamento de livros, usuários e empréstimos de uma biblioteca escolar. Regras: máx. 3 empréstimos simultâneos, prazo de 7 dias (aluno) ou 14 dias (professor), bloqueio de usuários com devolução atrasada e controle de estoque."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Ambiente local"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Livros",
+      "description": "CRUD de livros"
+    },
+    {
+      "name": "Usuários",
+      "description": "CRUD de usuários (alunos e professores)"
+    },
+    {
+      "name": "Empréstimos",
+      "description": "Empréstimo, consulta e devolução"
+    }
+  ],
+  "paths": {
+    "/livros": {
+      "get": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Lista livros",
+        "description": "Retorna todos os livros. Filtros opcionais por categoria (exata) e título (contém).",
+        "parameters": [
+          {
+            "name": "categoria",
+            "in": "query",
+            "description": "Categoria exata",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Romance"
+          },
+          {
+            "name": "titulo",
+            "in": "query",
+            "description": "Trecho do título",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Dom"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ListaLivros"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Cadastra livro",
+        "description": "Cria um livro. O ISBN é único (10 ou 13 dígitos).",
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/LivroCriado"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "409": {
+            "$ref": "#/components/responses/IsbnDuplicado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        },
+        "requestBody": {
+          "$ref": "#/components/requestBodies/LivroInput"
+        }
+      }
+    },
+    "/livros/{id}": {
+      "get": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Busca livro por id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Livro"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/LivroNaoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Atualiza livro",
+        "description": "Substitui todos os dados do livro.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Livro"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/LivroNaoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/IsbnDuplicado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        },
+        "requestBody": {
+          "$ref": "#/components/requestBodies/LivroInput"
+        }
+      },
+      "delete": {
+        "tags": [
+          "Livros"
+        ],
+        "summary": "Remove livro",
+        "description": "Remove o livro. Livros com empréstimos registrados não podem ser removidos (409).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/SemConteudo"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/LivroNaoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/PossuiVinculos"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      }
+    },
+    "/usuarios": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Lista usuários",
+        "description": "Retorna todos os usuários. Filtro opcional por tipo.",
+        "parameters": [
+          {
+            "name": "tipo",
+            "in": "query",
+            "description": "Tipo de usuário",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "string"
+                },
+                "enum": {
+                  "type": "array",
+                  "example": [
+                    "aluno",
+                    "professor"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "example": "aluno"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ListaUsuarios"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Cadastra usuário",
+        "description": "Cria um aluno ou professor. Matrícula e e-mail são únicos.",
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/UsuarioCriado"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "409": {
+            "$ref": "#/components/responses/UsuarioDuplicado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        },
+        "requestBody": {
+          "$ref": "#/components/requestBodies/UsuarioInput"
+        }
+      }
+    },
+    "/usuarios/{id}": {
+      "get": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Busca usuário por id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Usuario"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/UsuarioNaoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Atualiza usuário",
+        "description": "Substitui todos os dados do usuário.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Usuario"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/UsuarioNaoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/UsuarioDuplicado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        },
+        "requestBody": {
+          "$ref": "#/components/requestBodies/UsuarioInput"
+        }
+      },
+      "delete": {
+        "tags": [
+          "Usuários"
+        ],
+        "summary": "Remove usuário",
+        "description": "Remove o usuário. Usuários com empréstimos registrados não podem ser removidos (409).",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/components/responses/SemConteudo"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/UsuarioNaoEncontrado"
+          },
+          "409": {
+            "$ref": "#/components/responses/PossuiVinculos"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      }
+    },
+    "/emprestimos": {
+      "get": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Lista empréstimos",
+        "description": "Antes de responder, marca como \"atrasado\" os empréstimos vencidos. O filtro status=atrasado também encontra vencidos que ainda estavam gravados como \"ativo\".",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Status do empréstimo",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "string"
+                },
+                "enum": {
+                  "type": "array",
+                  "example": [
+                    "ativo",
+                    "atrasado",
+                    "devolvido"
+                  ],
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "example": "atrasado"
+          },
+          {
+            "name": "usuarioId",
+            "in": "query",
+            "description": "Filtra por usuário",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "integer"
+                },
+                "minimum": {
+                  "type": "number",
+                  "example": 1
+                }
+              }
+            },
+            "example": 1
+          },
+          {
+            "name": "livroId",
+            "in": "query",
+            "description": "Filtra por livro",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "example": "integer"
+                },
+                "minimum": {
+                  "type": "number",
+                  "example": 1
+                }
+              }
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ListaEmprestimos"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Realiza empréstimo",
+        "description": "Regras: no máximo 3 empréstimos simultâneos; prazo de 7 dias (aluno) ou 14 dias (professor); bloqueado se o usuário tiver devolução atrasada; exige exemplar disponível (o estoque é decrementado).",
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/EmprestimoCriado"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/LivroOuUsuarioNaoEncontrado"
+          },
+          "422": {
+            "$ref": "#/components/responses/RegraEmprestimo"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        },
+        "requestBody": {
+          "$ref": "#/components/requestBodies/EmprestimoInput"
+        }
+      }
+    },
+    "/emprestimos/{id}": {
+      "get": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Busca empréstimo por id",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Emprestimo"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/EmprestimoNaoEncontrado"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      }
+    },
+    "/emprestimos/{id}/devolucao": {
+      "patch": {
+        "tags": [
+          "Empréstimos"
+        ],
+        "summary": "Registra devolução",
+        "description": "Marca o empréstimo como devolvido e incrementa a quantidade disponível do livro.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/EmprestimoDevolvido"
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/EmprestimoNaoEncontrado"
+          },
+          "422": {
+            "$ref": "#/components/responses/JaDevolvido"
+          },
+          "500": {
+            "$ref": "#/components/responses/ErroInterno"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Identificador numérico (inteiro positivo)",
+        "schema": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "example": 1
+      }
+    },
+    "requestBodies": {
+      "LivroInput": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/LivroInput"
+            },
+            "example": {
+              "titulo": "Dom Casmurro",
+              "autor": "Machado de Assis",
+              "isbn": "9788535911664",
+              "categoria": "Romance",
+              "quantidadeDisponivel": 3
+            }
+          }
+        }
+      },
+      "UsuarioInput": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UsuarioInput"
+            },
+            "example": {
+              "nome": "Maria Silva",
+              "matricula": "2024001",
+              "email": "maria@escola.com",
+              "tipo": "aluno"
+            }
+          }
+        }
+      },
+      "EmprestimoInput": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/EmprestimoInput"
+            },
+            "example": {
+              "livroId": 1,
+              "usuarioId": 1
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Livro": {
+        "description": "Livro",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Livro"
+            },
+            "example": {
+              "id": 1,
+              "titulo": "Dom Casmurro",
+              "autor": "Machado de Assis",
+              "isbn": "9788535911664",
+              "categoria": "Romance",
+              "quantidadeDisponivel": 3
+            }
+          }
+        }
+      },
+      "LivroCriado": {
+        "description": "Livro criado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Livro"
+            },
+            "example": {
+              "id": 1,
+              "titulo": "Dom Casmurro",
+              "autor": "Machado de Assis",
+              "isbn": "9788535911664",
+              "categoria": "Romance",
+              "quantidadeDisponivel": 3
+            }
+          }
+        }
+      },
+      "ListaLivros": {
+        "description": "Lista de livros",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Livro"
+              }
+            },
+            "example": [
+              {
+                "id": 1,
+                "titulo": "Dom Casmurro",
+                "autor": "Machado de Assis",
+                "isbn": "9788535911664",
+                "categoria": "Romance",
+                "quantidadeDisponivel": 3
+              }
+            ]
+          }
+        }
+      },
+      "Usuario": {
+        "description": "Usuário",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Usuario"
+            },
+            "example": {
+              "id": 1,
+              "nome": "Maria Silva",
+              "matricula": "2024001",
+              "email": "maria@escola.com",
+              "tipo": "aluno"
+            }
+          }
+        }
+      },
+      "UsuarioCriado": {
+        "description": "Usuário criado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Usuario"
+            },
+            "example": {
+              "id": 1,
+              "nome": "Maria Silva",
+              "matricula": "2024001",
+              "email": "maria@escola.com",
+              "tipo": "aluno"
+            }
+          }
+        }
+      },
+      "ListaUsuarios": {
+        "description": "Lista de usuários",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Usuario"
+              }
+            },
+            "example": [
+              {
+                "id": 1,
+                "nome": "Maria Silva",
+                "matricula": "2024001",
+                "email": "maria@escola.com",
+                "tipo": "aluno"
+              }
+            ]
+          }
+        }
+      },
+      "Emprestimo": {
+        "description": "Empréstimo",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Emprestimo"
+            },
+            "example": {
+              "id": 1,
+              "livroId": 1,
+              "usuarioId": 1,
+              "dataEmprestimo": "2026-12-01T12:00:00.000Z",
+              "dataPrevistaDevolucao": "2026-12-08T12:00:00.000Z",
+              "dataDevolucao": null,
+              "status": "ativo"
+            }
+          }
+        }
+      },
+      "EmprestimoCriado": {
+        "description": "Empréstimo realizado (prazo calculado pelo tipo de usuário)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Emprestimo"
+            },
+            "example": {
+              "id": 1,
+              "livroId": 1,
+              "usuarioId": 1,
+              "dataEmprestimo": "2026-12-01T12:00:00.000Z",
+              "dataPrevistaDevolucao": "2026-12-08T12:00:00.000Z",
+              "dataDevolucao": null,
+              "status": "ativo"
+            }
+          }
+        }
+      },
+      "EmprestimoDevolvido": {
+        "description": "Devolução registrada; estoque do livro incrementado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Emprestimo"
+            },
+            "example": {
+              "id": 1,
+              "livroId": 1,
+              "usuarioId": 1,
+              "dataEmprestimo": "2026-12-01T12:00:00.000Z",
+              "dataPrevistaDevolucao": "2026-12-08T12:00:00.000Z",
+              "dataDevolucao": "2026-12-05T12:00:00.000Z",
+              "status": "devolvido"
+            }
+          }
+        }
+      },
+      "ListaEmprestimos": {
+        "description": "Lista de empréstimos (vencidos já aparecem como \"atrasado\")",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Emprestimo"
+              }
+            },
+            "example": [
+              {
+                "id": 1,
+                "livroId": 1,
+                "usuarioId": 1,
+                "dataEmprestimo": "2026-12-01T12:00:00.000Z",
+                "dataPrevistaDevolucao": "2026-12-08T12:00:00.000Z",
+                "dataDevolucao": null,
+                "status": "atrasado"
+              }
+            ]
+          }
+        }
+      },
+      "SemConteudo": {
+        "description": "Removido com sucesso (sem corpo)"
+      },
+      "Invalido": {
+        "description": "Dados de entrada inválidos (validação Zod)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Dados de entrada inválidos",
+              "detalhes": [
+                {
+                  "campo": "body.titulo",
+                  "mensagem": "Required"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "LivroNaoEncontrado": {
+        "description": "Livro não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Livro não encontrado"
+            }
+          }
+        }
+      },
+      "UsuarioNaoEncontrado": {
+        "description": "Usuário não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Usuário não encontrado"
+            }
+          }
+        }
+      },
+      "EmprestimoNaoEncontrado": {
+        "description": "Empréstimo não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Empréstimo não encontrado"
+            }
+          }
+        }
+      },
+      "LivroOuUsuarioNaoEncontrado": {
+        "description": "Livro ou usuário não encontrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Livro não encontrado"
+            }
+          }
+        }
+      },
+      "IsbnDuplicado": {
+        "description": "ISBN já cadastrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Já existe um livro com este ISBN"
+            }
+          }
+        }
+      },
+      "UsuarioDuplicado": {
+        "description": "Matrícula ou e-mail já cadastrado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Já existe um usuário com esta matrícula"
+            }
+          }
+        }
+      },
+      "PossuiVinculos": {
+        "description": "Registro possui empréstimos vinculados",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Registro possui vínculos (empréstimos) e não pode ser removido"
+            }
+          }
+        }
+      },
+      "RegraEmprestimo": {
+        "description": "Regra de negócio violada (atraso, limite de 3 ou sem exemplares)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Usuário possui devoluções atrasadas e está bloqueado para novos empréstimos"
+            }
+          }
+        }
+      },
+      "JaDevolvido": {
+        "description": "Empréstimo já devolvido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Este empréstimo já foi devolvido"
+            }
+          }
+        }
+      },
+      "ErroInterno": {
+        "description": "Erro interno do servidor",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Erro interno do servidor"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "erro": {
+            "type": "string"
+          },
+          "detalhes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "LivroInput": {
+        "type": "object",
+        "required": [
+          "titulo",
+          "autor",
+          "isbn",
+          "categoria",
+          "quantidadeDisponivel"
+        ],
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "example": "Dom Casmurro"
+          },
+          "autor": {
+            "type": "string",
+            "example": "Machado de Assis"
+          },
+          "isbn": {
+            "type": "string",
+            "description": "ISBN-10 ou ISBN-13 (hífens são removidos)",
+            "example": "9788535911664"
+          },
+          "categoria": {
+            "type": "string",
+            "example": "Romance"
+          },
+          "quantidadeDisponivel": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          }
+        }
+      },
+      "Livro": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 1
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/LivroInput"
+          }
+        ]
+      },
+      "UsuarioInput": {
+        "type": "object",
+        "required": [
+          "nome",
+          "matricula",
+          "email",
+          "tipo"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "matricula": {
+            "type": "string",
+            "example": "2024001"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "maria@escola.com"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "aluno",
+              "professor"
+            ],
+            "example": "aluno"
+          }
+        }
+      },
+      "Usuario": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 1
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/UsuarioInput"
+          }
+        ]
+      },
+      "EmprestimoInput": {
+        "type": "object",
+        "required": [
+          "livroId",
+          "usuarioId"
+        ],
+        "properties": {
+          "livroId": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "usuarioId": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          }
+        }
+      },
+      "Emprestimo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "livroId": {
+            "type": "integer"
+          },
+          "usuarioId": {
+            "type": "integer"
+          },
+          "dataEmprestimo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataPrevistaDevolucao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataDevolucao": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "atrasado",
+              "devolvido"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

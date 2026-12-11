@@ -1,5 +1,5 @@
 const { NotFoundError, BusinessRuleError } = require('../../domain/errors/AppError');
-const { MAX_EMPRESTIMOS_SIMULTANEOS } = require('../../domain/constants');
+const { MAX_EMPRESTIMOS_SIMULTANEOS, STATUS_EMPRESTIMO } = require('../../domain/constants');
 
 /**
  * Casos de uso de Empréstimo — concentra as regras de negócio:
@@ -64,10 +64,17 @@ class EmprestimoService {
     return atualizado;
   }
 
-  async listar(filtros = {}) {
-    const emprestimos = await this.emprestimoRepository.listar(filtros);
+  /**
+   * O status "atrasado" depende da data atual, então um empréstimo vencido pode ainda estar
+   * gravado como "ativo". Por isso os filtros "ativo"/"atrasado" só são aplicados DEPOIS de
+   * sincronizar os atrasos; "devolvido" é definitivo e pode ser filtrado direto no repositório.
+   */
+  async listar({ status, ...outrosFiltros } = {}) {
+    const statusDependeDaData = status && status !== STATUS_EMPRESTIMO.DEVOLVIDO;
+    const consulta = statusDependeDaData ? outrosFiltros : { ...outrosFiltros, status };
+    const emprestimos = await this.emprestimoRepository.listar(consulta);
     await this._sincronizarAtrasos(emprestimos, this.clock());
-    return emprestimos;
+    return statusDependeDaData ? emprestimos.filter((e) => e.status === status) : emprestimos;
   }
 
   async buscarPorId(id) {

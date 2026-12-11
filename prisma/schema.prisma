@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Livro {
+  id                   Int          @id @default(autoincrement())
+  titulo               String
+  autor                String
+  isbn                 String       @unique
+  categoria            String
+  quantidadeDisponivel Int
+  emprestimos          Emprestimo[]
+}
+
+model Usuario {
+  id          Int          @id @default(autoincrement())
+  nome        String
+  matricula   String       @unique
+  email       String       @unique
+  tipo        String // "aluno" | "professor"
+  emprestimos Emprestimo[]
+}
+
+model Emprestimo {
+  id                   Int       @id @default(autoincrement())
+  livroId              Int
+  usuarioId            Int
+  dataEmprestimo       DateTime
+  dataPrevistaDevolucao DateTime
+  dataDevolucao        DateTime?
+  status               String // "ativo" | "devolvido" | "atrasado"
+  livro                Livro     @relation(fields: [livroId], references: [id])
+  usuario              Usuario   @relation(fields: [usuarioId], references: [id])
+}
